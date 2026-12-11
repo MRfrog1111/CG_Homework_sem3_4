@@ -19,12 +19,23 @@ using namespace DirectX::PackedVector;
 struct Vertex
 {
     XMFLOAT3 Pos;
-    XMFLOAT4 Color;
+    XMFLOAT3 Normal;
 };
 
-struct ObjectConstants
-{
-    XMFLOAT4X4 WorldViewProj = MathHelper::Identity4x4();
+struct ObjectConstants {
+  XMFLOAT4X4 World = MathHelper::Identity4x4();
+  XMFLOAT4X4 WorldViewProj = MathHelper::Identity4x4();
+
+  DirectX::XMFLOAT4 DiffuseAlbedo = {0.2f, 0.6f, 0.9f, 1.0f};
+  DirectX::XMFLOAT3 FresnelR0 = {0.05f, 0.05f, 0.05f};
+  float Roughness = 0.25f;
+
+  DirectX::XMFLOAT3 EyePosW = {0.0f, 0.0f, 0.0f};
+  float _pad0 = 0.0f;
+
+  DirectX::XMFLOAT4 AmbientLight = {0.2f, 0.2f, 0.2f, 1.0f};
+
+  Light Lights[MaxLights];
 };
 
 class BoxApp : public D3DApp
@@ -153,6 +164,7 @@ void BoxApp::OnResize()
 
 void BoxApp::Update(const GameTimer& gt)
 {
+   
     InputDevice* input = mWindow->GetInput();
   // Вращение камеры при зажатой ЛКМ (0)
   if (input->IsMouseButtonDown(0)) {
@@ -194,6 +206,11 @@ void BoxApp::Update(const GameTimer& gt)
 	// Update the constant buffer with the latest worldViewProj matrix.
 	ObjectConstants objConstants;
     XMStoreFloat4x4(&objConstants.WorldViewProj, XMMatrixTranspose(worldViewProj));
+    XMStoreFloat4x4(&objConstants.WorldViewProj,
+                        XMMatrixTranspose(worldViewProj));
+    XMStoreFloat3(&objConstants.EyePosW, pos);
+    objConstants.Lights[0].Direction = {0.57735f, -0.57735f, 0.57735f};
+    objConstants.Lights[0].Strength = {0.9f, 0.9f, 0.9f};
     mObjectCB->CopyData(0, objConstants);
 }
 
@@ -331,56 +348,65 @@ void BoxApp::BuildShadersAndInputLayout()
 {
     HRESULT hr = S_OK;
     
-	mvsByteCode = d3dUtil::CompileShader(L"Shaders\\color.hlsl", nullptr, "VS", "vs_5_0");
-	mpsByteCode = d3dUtil::CompileShader(L"Shaders\\color.hlsl", nullptr, "PS", "ps_5_0");
+    mvsByteCode = d3dUtil::CompileShader(L"Shaders\\Lightning.hlsl", nullptr,
+                                         "VS", "vs_5_0");
+    mpsByteCode = d3dUtil::CompileShader(L"Shaders\\Lightning.hlsl", nullptr,
+                                         "PS", "ps_5_0");
 
-    mInputLayout =
-    {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-        { "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
-    };
+
+    mInputLayout = {{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+                     D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+                    {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 12,
+                     D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}};
 }
 
 void BoxApp::BuildBoxGeometry()
 {
-    std::array<Vertex, 8> vertices =
-    {
-        Vertex({ XMFLOAT3(-1.0f, -1.0f, -1.0f), XMFLOAT4(Colors::White) }),
-		Vertex({ XMFLOAT3(-1.0f, +1.0f, -1.0f), XMFLOAT4(Colors::Black) }),
-		Vertex({ XMFLOAT3(+1.0f, +1.0f, -1.0f), XMFLOAT4(Colors::Red) }),
-		Vertex({ XMFLOAT3(+1.0f, -1.0f, -1.0f), XMFLOAT4(Colors::Green) }),
-		Vertex({ XMFLOAT3(-1.0f, -1.0f, +1.0f), XMFLOAT4(Colors::Blue) }),
-		Vertex({ XMFLOAT3(-1.0f, +1.0f, +1.0f), XMFLOAT4(Colors::Yellow) }),
-		Vertex({ XMFLOAT3(+1.0f, +1.0f, +1.0f), XMFLOAT4(Colors::Cyan) }),
-		Vertex({ XMFLOAT3(+1.0f, -1.0f, +1.0f), XMFLOAT4(Colors::Magenta) })
-    };
+  std::array<Vertex, 24> vertices = {
+      // Передняя грань (z = -1)
+      Vertex({XMFLOAT3(-1.0f, -1.0f, -1.0f), XMFLOAT3(0.0f, 0.0f, -1.0f)}),
+      Vertex({XMFLOAT3(-1.0f, +1.0f, -1.0f), XMFLOAT3(0.0f, 0.0f, -1.0f)}),
+      Vertex({XMFLOAT3(+1.0f, +1.0f, -1.0f), XMFLOAT3(0.0f, 0.0f, -1.0f)}),
+      Vertex({XMFLOAT3(+1.0f, -1.0f, -1.0f), XMFLOAT3(0.0f, 0.0f, -1.0f)}),
 
-	std::array<std::uint16_t, 36> indices =
-	{
-		// front face
-		0, 1, 2,
-		0, 2, 3,
+      // Задняя грань (z = +1)
+      Vertex({XMFLOAT3(-1.0f, -1.0f, +1.0f), XMFLOAT3(0.0f, 0.0f, 1.0f)}),
+      Vertex({XMFLOAT3(+1.0f, -1.0f, +1.0f), XMFLOAT3(0.0f, 0.0f, 1.0f)}),
+      Vertex({XMFLOAT3(+1.0f, +1.0f, +1.0f), XMFLOAT3(0.0f, 0.0f, 1.0f)}),
+      Vertex({XMFLOAT3(-1.0f, +1.0f, +1.0f), XMFLOAT3(0.0f, 0.0f, 1.0f)}),
 
-		// back face
-		4, 6, 5,
-		4, 7, 6,
+      // Верхняя грань (y = +1)
+      Vertex({XMFLOAT3(-1.0f, +1.0f, -1.0f), XMFLOAT3(0.0f, 1.0f, 0.0f)}),
+      Vertex({XMFLOAT3(-1.0f, +1.0f, +1.0f), XMFLOAT3(0.0f, 1.0f, 0.0f)}),
+      Vertex({XMFLOAT3(+1.0f, +1.0f, +1.0f), XMFLOAT3(0.0f, 1.0f, 0.0f)}),
+      Vertex({XMFLOAT3(+1.0f, +1.0f, -1.0f), XMFLOAT3(0.0f, 1.0f, 0.0f)}),
 
-		// left face
-		4, 5, 1,
-		4, 1, 0,
+      // Нижняя грань (y = -1)
+      Vertex({XMFLOAT3(-1.0f, -1.0f, -1.0f), XMFLOAT3(0.0f, -1.0f, 0.0f)}),
+      Vertex({XMFLOAT3(+1.0f, -1.0f, -1.0f), XMFLOAT3(0.0f, -1.0f, 0.0f)}),
+      Vertex({XMFLOAT3(+1.0f, -1.0f, +1.0f), XMFLOAT3(0.0f, -1.0f, 0.0f)}),
+      Vertex({XMFLOAT3(-1.0f, -1.0f, +1.0f), XMFLOAT3(0.0f, -1.0f, 0.0f)}),
 
-		// right face
-		3, 2, 6,
-		3, 6, 7,
+      // Левая грань (x = -1)
+      Vertex({XMFLOAT3(-1.0f, -1.0f, +1.0f), XMFLOAT3(-1.0f, 0.0f, 0.0f)}),
+      Vertex({XMFLOAT3(-1.0f, +1.0f, +1.0f), XMFLOAT3(-1.0f, 0.0f, 0.0f)}),
+      Vertex({XMFLOAT3(-1.0f, +1.0f, -1.0f), XMFLOAT3(-1.0f, 0.0f, 0.0f)}),
+      Vertex({XMFLOAT3(-1.0f, -1.0f, -1.0f), XMFLOAT3(-1.0f, 0.0f, 0.0f)}),
 
-		// top face
-		1, 5, 6,
-		1, 6, 2,
+      // Правая грань (x = +1)
+      Vertex({XMFLOAT3(+1.0f, -1.0f, -1.0f), XMFLOAT3(1.0f, 0.0f, 0.0f)}),
+      Vertex({XMFLOAT3(+1.0f, +1.0f, -1.0f), XMFLOAT3(1.0f, 0.0f, 0.0f)}),
+      Vertex({XMFLOAT3(+1.0f, +1.0f, +1.0f), XMFLOAT3(1.0f, 0.0f, 0.0f)}),
+      Vertex({XMFLOAT3(+1.0f, -1.0f, +1.0f), XMFLOAT3(1.0f, 0.0f, 0.0f)})};
 
-		// bottom face
-		4, 0, 3,
-		4, 3, 7
-	};
+  std::array<std::uint16_t, 36> indices = {
+      0,  1,  2,  0,  2,  3,   // Передняя
+      4,  5,  6,  4,  6,  7,   // Задняя
+      8,  9,  10, 8,  10, 11,  // Верхняя
+      12, 13, 14, 12, 14, 15,  // Нижняя
+      16, 17, 18, 16, 18, 19,  // Левая
+      20, 21, 22, 20, 22, 23   // Правая
+  };
 
     const UINT vbByteSize = (UINT)vertices.size() * sizeof(Vertex);
 	const UINT ibByteSize = (UINT)indices.size() * sizeof(std::uint16_t);
