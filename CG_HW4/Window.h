@@ -7,72 +7,53 @@
 
 #include "GameTimer.h"
 #include "d3dUtil.h"
+#include "InputDevice.h"
 
-// Link necessary d3d12 libraries.
-#pragma comment(lib, "d3dcompiler.lib")
-#pragma comment(lib, "D3D12.lib")
-#pragma comment(lib, "dxgi.lib")
+class D3DApp;  // ѕредварительное объ€вление, чтобы избежать циклического
+               // include
 
 class Window {
- protected:
-  Window(HINSTANCE hInstance);
+ public:
+  InputDevice* GetInput() { return &mInput; }
+
+  Window(HINSTANCE hInstance, D3DApp* app);
   Window(const Window& rhs) = delete;
   Window& operator=(const Window& rhs) = delete;
   virtual ~Window();
 
- public:
-  static Window* GetApp();
+  static Window* GetWindow();
 
   HINSTANCE AppInst() const;
   HWND MainWnd() const;
+  int ClientWidth() const;
+  int ClientHeight() const;
   float AspectRatio() const;
 
-  int Run();
+  void SetCaption(const std::wstring& caption);
 
+  int Run();
   virtual bool Initialize();
   virtual LRESULT MsgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
  protected:
-  virtual void CreateRtvAndDsvDescriptorHeaps();
-  virtual void OnResize();
-  virtual void Update(const GameTimer& gt) = 0;
-  virtual void Draw(const GameTimer& gt) = 0;
-
-  // Convenience overrides for handling mouse input.
-  virtual void OnMouseDown(WPARAM btnState, int x, int y) {}
-  virtual void OnMouseUp(WPARAM btnState, int x, int y) {}
-  virtual void OnMouseMove(WPARAM btnState, int x, int y) {}
-
- protected:
   bool InitMainWindow();
   void CalculateFrameStats();
+
  protected:
-  static Window* mApp;
+  InputDevice mInput;
+  static Window* mWindow;
+  D3DApp* mApp = nullptr;  // —сылка на графическое приложение
 
-  HINSTANCE mhAppInst = nullptr;  // application instance handle
-  HWND mhMainWnd = nullptr;       // main window handle
-  bool mAppPaused = false;        // is the application paused?
-  bool mMinimized = false;        // is the application minimized?
-  bool mMaximized = false;        // is the application maximized?
-  bool mResizing = false;         // are the resize bars being dragged?
-  bool mFullscreenState = false;  // fullscreen enabled
+  HINSTANCE mhAppInst = nullptr;
+  HWND mhMainWnd = nullptr;
+  bool mAppPaused = false;
+  bool mMinimized = false;
+  bool mMaximized = false;
+  bool mResizing = false;
 
-  // Set true to use 4X MSAA (І4.1.8).  The default is false.
-  bool m4xMsaaState = false;  // 4X MSAA enabled
-  UINT m4xMsaaQuality = 0;    // quality level of 4X MSAA
-
-  // Used to keep track of the Уdelta-timeФ and game time (І4.4).
   GameTimer mTimer;
 
-  D3D12_VIEWPORT mScreenViewport;
-  D3D12_RECT mScissorRect;
-
-  // Derived class should set these in derived constructor to customize starting
-  // values.
   std::wstring mMainWndCaption = L"d3d App";
-  D3D_DRIVER_TYPE md3dDriverType = D3D_DRIVER_TYPE_HARDWARE;
-  DXGI_FORMAT mBackBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
-  DXGI_FORMAT mDepthStencilFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
   int mClientWidth = 800;
   int mClientHeight = 600;
 };

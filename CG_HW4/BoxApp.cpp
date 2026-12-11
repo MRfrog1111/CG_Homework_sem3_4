@@ -30,21 +30,17 @@ struct ObjectConstants
 class BoxApp : public D3DApp
 {
 public:
-	BoxApp(HINSTANCE hInstance);
+	BoxApp();
     BoxApp(const BoxApp& rhs) = delete;
     BoxApp& operator=(const BoxApp& rhs) = delete;
 	~BoxApp();
 
-	virtual bool Initialize()override;
+	virtual bool Initialize(Window* window) override;
 
 private:
     virtual void OnResize()override;
     virtual void Update(const GameTimer& gt)override;
     virtual void Draw(const GameTimer& gt)override;
-
-    virtual void OnMouseDown(WPARAM btnState, int x, int y)override;
-    virtual void OnMouseUp(WPARAM btnState, int x, int y)override;
-    virtual void OnMouseMove(WPARAM btnState, int x, int y)override;
 
     void BuildDescriptorHeaps();
 	void BuildConstantBuffers();
@@ -80,11 +76,22 @@ private:
     POINT mLastMousePos;
 };
 
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE prevInstance,
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE prevInstance, PSTR cmdLine,
+                   int showCmd) {
+  BoxApp theApp;  // Наследник D3DApp
+  Window mainWindow(hInstance,
+                    &theApp);  // Окно, управляющее приложением
+
+  if (!mainWindow.Initialize()) return 0;
+
+  return mainWindow.Run();
+}
+
+/* int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE prevInstance,
 				   PSTR cmdLine, int showCmd)
 {
-	// Enable run-time memory check for debug builds.
-#if defined(DEBUG) | defined(_DEBUG)
+// Enable run-time memory check for debug builds.
+#if defined (DEBUG) | defined(_DEBUG)
 	_CrtSetDbgFlag( _CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF );
 #endif
 
@@ -101,20 +108,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE prevInstance,
         MessageBox(nullptr, e.ToString().c_str(), L"HR Failed", MB_OK);
         return 0;
     }
-}
 
-BoxApp::BoxApp(HINSTANCE hInstance)
-: D3DApp(hInstance) 
-{
-}
+}*/
 
+BoxApp::BoxApp() : D3DApp() {}
 BoxApp::~BoxApp()
 {
 }
 
-bool BoxApp::Initialize()
-{
-    if(!D3DApp::Initialize())
+bool BoxApp::Initialize(Window* window) {
+    if(!D3DApp::Initialize(window))
 		return false;
 		
     // Reset the command list to prep for initialization commands.
@@ -143,12 +146,34 @@ void BoxApp::OnResize()
 	D3DApp::OnResize();
 
     // The window resized, so update the aspect ratio and recompute the projection matrix.
-    XMMATRIX P = XMMatrixPerspectiveFovLH(0.25f*MathHelper::Pi, AspectRatio(), 1.0f, 1000.0f);
-    XMStoreFloat4x4(&mProj, P);
+        XMMATRIX P = XMMatrixPerspectiveFovLH(
+            0.25f * MathHelper::Pi, mWindow->AspectRatio(), 1.0f, 1000.0f);
+        XMStoreFloat4x4(&mProj, P);
 }
 
 void BoxApp::Update(const GameTimer& gt)
 {
+    InputDevice* input = mWindow->GetInput();
+  // Вращение камеры при зажатой ЛКМ (0)
+  if (input->IsMouseButtonDown(0)) {
+    float dx =
+        XMConvertToRadians(0.25f * static_cast<float>(input->GetMouseDeltaX()));
+    float dy =
+        XMConvertToRadians(0.25f * static_cast<float>(input->GetMouseDeltaY()));
+
+    mTheta += dx;
+    mPhi += dy;
+    mPhi = MathHelper::Clamp(mPhi, 0.1f, MathHelper::Pi - 0.1f);
+  }
+  // Приближение/отдаление при зажатой ПКМ (1)
+  else if (input->IsMouseButtonDown(1)) {
+    float dx = 0.005f * static_cast<float>(input->GetMouseDeltaX());
+    float dy = 0.005f * static_cast<float>(input->GetMouseDeltaY());
+
+    mRadius += dx - dy;
+    mRadius = MathHelper::Clamp(mRadius, 3.0f, 15.0f);
+  }
+
     // Convert Spherical to Cartesian coordinates.
     float x = mRadius*sinf(mPhi)*cosf(mTheta);
     float z = mRadius*sinf(mPhi)*sinf(mTheta);
@@ -230,51 +255,6 @@ void BoxApp::Draw(const GameTimer& gt)
 	// done for simplicity.  Later we will show how to organize our rendering code
 	// so we do not have to wait per frame.
 	FlushCommandQueue();
-}
-
-void BoxApp::OnMouseDown(WPARAM btnState, int x, int y)
-{
-    mLastMousePos.x = x;
-    mLastMousePos.y = y;
-
-    SetCapture(mhMainWnd);
-}
-
-void BoxApp::OnMouseUp(WPARAM btnState, int x, int y)
-{
-    ReleaseCapture();
-}
-
-void BoxApp::OnMouseMove(WPARAM btnState, int x, int y)
-{
-    if((btnState & MK_LBUTTON) != 0)
-    {
-        // Make each pixel correspond to a quarter of a degree.
-        float dx = XMConvertToRadians(0.25f*static_cast<float>(x - mLastMousePos.x));
-        float dy = XMConvertToRadians(0.25f*static_cast<float>(y - mLastMousePos.y));
-
-        // Update angles based on input to orbit camera around box.
-        mTheta += dx;
-        mPhi += dy;
-
-        // Restrict the angle mPhi.
-        mPhi = MathHelper::Clamp(mPhi, 0.1f, MathHelper::Pi - 0.1f);
-    }
-    else if((btnState & MK_RBUTTON) != 0)
-    {
-        // Make each pixel correspond to 0.005 unit in the scene.
-        float dx = 0.005f*static_cast<float>(x - mLastMousePos.x);
-        float dy = 0.005f*static_cast<float>(y - mLastMousePos.y);
-
-        // Update the camera radius based on input.
-        mRadius += dx - dy;
-
-        // Restrict the radius.
-        mRadius = MathHelper::Clamp(mRadius, 3.0f, 15.0f);
-    }
-
-    mLastMousePos.x = x;
-    mLastMousePos.y = y;
 }
 
 void BoxApp::BuildDescriptorHeaps()
