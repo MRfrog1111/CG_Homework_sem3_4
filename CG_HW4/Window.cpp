@@ -40,7 +40,6 @@ void Window::SetCaption(const std::wstring& caption) {
 bool Window::Initialize() {
   if (!InitMainWindow()) return false;
 
-  // Инициализируем Direct3D внутри D3DApp
   if (!mApp->Initialize(this)) return false;
 
   return true;
@@ -59,7 +58,6 @@ int Window::Run() {
 
       if (!mAppPaused) {
         CalculateFrameStats();
-        // Делегируем обновление и отрисовку в D3DApp
         mApp->Update(mTimer);
         mApp->Draw(mTimer);
         mInput.EndFrame();

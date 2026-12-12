@@ -8,18 +8,15 @@ class InputDevice {
  public:
   InputDevice();
 
-  // Вызывается из Window::MsgProc для передачи сообщений
   void ProcessMessage(UINT msg, WPARAM wParam, LPARAM lParam);
 
-  // Вызывается в конце каждого кадра в Window::Run для сброса дельт
   void EndFrame();
 
-  // Методы опроса для D3DApp / игры
   bool IsKeyDown(int vKey) const;
-  bool IsKeyPressed(int vKey) const;   // Нажата именно в этом кадре
-  bool IsKeyReleased(int vKey) const;  // Отпущена именно в этом кадре
+  bool IsKeyPressed(int vKey) const;  
+  bool IsKeyReleased(int vKey) const;  
 
-  bool IsMouseButtonDown(int button) const;  // 0 = ЛКМ, 1 = ПКМ, 2 = СКМ
+  bool IsMouseButtonDown(int button) const; 
   int GetMouseX() const { return mMouseX; }
   int GetMouseY() const { return mMouseY; }
   int GetMouseDeltaX() const { return mMouseDeltaX; }
