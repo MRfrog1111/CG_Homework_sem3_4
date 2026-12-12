@@ -108,7 +108,7 @@ LRESULT Window::MsgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             mMaximized = false;
             mApp->OnResize();
           } else if (mResizing) {
-            // Ждем WM_EXITSIZEMOVE
+            // Wait for WM_EXITSIZEMOVE
           } else {
             mApp->OnResize();
           }
@@ -141,24 +141,17 @@ LRESULT Window::MsgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
       ((MINMAXINFO*)lParam)->ptMinTrackSize.y = 200;
       return 0;
 
-    // Проброс ввода в D3DApp
     case WM_LBUTTONDOWN:
     case WM_MBUTTONDOWN:
     case WM_RBUTTONDOWN:
-      if (mApp)
-        //mApp->OnMouseDown(wParam, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
       return 0;
 
     case WM_LBUTTONUP:
     case WM_MBUTTONUP:
     case WM_RBUTTONUP:
-      if (mApp)
-       // mApp->OnMouseUp(wParam, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
       return 0;
 
     case WM_MOUSEMOVE:
-      if (mApp)
-      //  mApp->OnMouseMove(wParam, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
       return 0;
 
     case WM_KEYUP:

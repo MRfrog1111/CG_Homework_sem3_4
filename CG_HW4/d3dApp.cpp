@@ -125,7 +125,7 @@ void D3DApp::CreateSwapChain() {
   sd.SampleDesc.Quality = m4xMsaaState ? (m4xMsaaQuality - 1) : 0;
   sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
   sd.BufferCount = SwapChainBufferCount;
-  sd.OutputWindow = mWindow->MainWnd();  // Берем HWND из класса Window
+  sd.OutputWindow = mWindow->MainWnd(); 
   sd.Windowed = true;
   sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
   sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;

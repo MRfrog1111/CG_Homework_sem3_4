@@ -8,7 +8,6 @@ InputDevice::InputDevice() {
 
 void InputDevice::ProcessMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
   switch (msg) {
-    // Клавиатура
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
       if (wParam < 256) mCurrentKeys[wParam] = true;
@@ -19,7 +18,6 @@ void InputDevice::ProcessMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
       if (wParam < 256) mCurrentKeys[wParam] = false;
       break;
 
-    // Кнопки мыши
     case WM_LBUTTONDOWN:
       mMouseButtons[0] = true;
       break;
@@ -39,7 +37,6 @@ void InputDevice::ProcessMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
       mMouseButtons[2] = false;
       break;
 
-    // Движение мыши
     case WM_MOUSEMOVE:
       mMouseX = GET_X_LPARAM(lParam);
       mMouseY = GET_Y_LPARAM(lParam);
@@ -60,10 +57,8 @@ void InputDevice::ProcessMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 void InputDevice::EndFrame() {
-  // Сохраняем состояние клавиш для отслеживания одиночных нажатий
   mPrevKeys = mCurrentKeys;
 
-  // Обнуляем смещение мыши за прошедший кадр
   mMouseDeltaX = 0;
   mMouseDeltaY = 0;
 }

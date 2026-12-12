@@ -1,13 +1,3 @@
-//***************************************************************************************
-// BoxApp.cpp by Frank Luna (C) 2015 All Rights Reserved.
-//
-// Shows how to draw a box in Direct3D 12.
-//
-// Controls:
-//   Hold the left mouse button down and move the mouse to rotate.
-//   Hold the right mouse button down and move the mouse to zoom in and out.
-//***************************************************************************************
-
 #include "d3dApp.h"
 #include "MathHelper.h"
 #include "UploadBuffer.h"
@@ -89,9 +79,9 @@ private:
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE prevInstance, PSTR cmdLine,
                    int showCmd) {
-  BoxApp theApp;  // Наследник D3DApp
+  BoxApp theApp; 
   Window mainWindow(hInstance,
-                    &theApp);  // Окно, управляющее приложением
+                    &theApp); 
 
   if (!mainWindow.Initialize()) return 0;
 
@@ -130,8 +120,7 @@ BoxApp::~BoxApp()
 bool BoxApp::Initialize(Window* window) {
     if(!D3DApp::Initialize(window))
 		return false;
-		
-    // Reset the command list to prep for initialization commands.
+
     ThrowIfFailed(mCommandList->Reset(mDirectCmdListAlloc.Get(), nullptr));
  
     BuildDescriptorHeaps();
@@ -141,12 +130,10 @@ bool BoxApp::Initialize(Window* window) {
     BuildBoxGeometry();
     BuildPSO();
 
-    // Execute the initialization commands.
     ThrowIfFailed(mCommandList->Close());
 	ID3D12CommandList* cmdsLists[] = { mCommandList.Get() };
 	mCommandQueue->ExecuteCommandLists(_countof(cmdsLists), cmdsLists);
 
-    // Wait until initialization is complete.
     FlushCommandQueue();
 
 	return true;
@@ -156,7 +143,6 @@ void BoxApp::OnResize()
 {
 	D3DApp::OnResize();
 
-    // The window resized, so update the aspect ratio and recompute the projection matrix.
         XMMATRIX P = XMMatrixPerspectiveFovLH(
             0.25f * MathHelper::Pi, mWindow->AspectRatio(), 1.0f, 1000.0f);
         XMStoreFloat4x4(&mProj, P);
@@ -166,7 +152,7 @@ void BoxApp::Update(const GameTimer& gt)
 {
    
     InputDevice* input = mWindow->GetInput();
-  // Вращение камеры при зажатой ЛКМ (0)
+
   if (input->IsMouseButtonDown(0)) {
     float dx =
         XMConvertToRadians(0.25f * static_cast<float>(input->GetMouseDeltaX()));
@@ -177,7 +163,7 @@ void BoxApp::Update(const GameTimer& gt)
     mPhi += dy;
     mPhi = MathHelper::Clamp(mPhi, 0.1f, MathHelper::Pi - 0.1f);
   }
-  // Приближение/отдаление при зажатой ПКМ (1)
+
   else if (input->IsMouseButtonDown(1)) {
     float dx = 0.005f * static_cast<float>(input->GetMouseDeltaX());
     float dy = 0.005f * static_cast<float>(input->GetMouseDeltaY());
@@ -216,22 +202,17 @@ void BoxApp::Update(const GameTimer& gt)
 
 void BoxApp::Draw(const GameTimer& gt)
 {
-    // Reuse the memory associated with command recording.
-    // We can only reset when the associated command lists have finished execution on the GPU.
+
 	ThrowIfFailed(mDirectCmdListAlloc->Reset());
 
-	// A command list can be reset after it has been added to the command queue via ExecuteCommandList.
-    // Reusing the command list reuses memory.
     ThrowIfFailed(mCommandList->Reset(mDirectCmdListAlloc.Get(), mPSO.Get()));
 
     mCommandList->RSSetViewports(1, &mScreenViewport);
     mCommandList->RSSetScissorRects(1, &mScissorRect);
 
-    // Indicate a state transition on the resource usage.
 	mCommandList->ResourceBarrier(1, &CD3DX12_RESOURCE_BARRIER::Transition(CurrentBackBuffer(),
 		D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET));
 
-    // Clear the back buffer and depth buffer.
     mCommandList->ClearRenderTargetView(CurrentBackBufferView(), Colors::LightSteelBlue, 0, nullptr);
     mCommandList->ClearDepthStencilView(DepthStencilView(), D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
 	
@@ -257,20 +238,14 @@ void BoxApp::Draw(const GameTimer& gt)
 	mCommandList->ResourceBarrier(1, &CD3DX12_RESOURCE_BARRIER::Transition(CurrentBackBuffer(),
 		D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT));
 
-    // Done recording commands.
 	ThrowIfFailed(mCommandList->Close());
  
-    // Add the command list to the queue for execution.
 	ID3D12CommandList* cmdsLists[] = { mCommandList.Get() };
 	mCommandQueue->ExecuteCommandLists(_countof(cmdsLists), cmdsLists);
 	
-	// swap the back and front buffers
 	ThrowIfFailed(mSwapChain->Present(0, 0));
 	mCurrBackBuffer = (mCurrBackBuffer + 1) % SwapChainBufferCount;
 
-	// Wait until frame commands are complete.  This waiting is inefficient and is
-	// done for simplicity.  Later we will show how to organize our rendering code
-	// so we do not have to wait per frame.
 	FlushCommandQueue();
 }
 
@@ -292,7 +267,7 @@ void BoxApp::BuildConstantBuffers()
 	UINT objCBByteSize = d3dUtil::CalcConstantBufferByteSize(sizeof(ObjectConstants));
 
 	D3D12_GPU_VIRTUAL_ADDRESS cbAddress = mObjectCB->Resource()->GetGPUVirtualAddress();
-    // Offset to the ith object constant buffer in the buffer.
+
     int boxCBufIndex = 0;
 	cbAddress += boxCBufIndex*objCBByteSize;
 
@@ -307,12 +282,6 @@ void BoxApp::BuildConstantBuffers()
 
 void BoxApp::BuildRootSignature()
 {
-	// Shader programs typically require resources as input (constant buffers,
-	// textures, samplers).  The root signature defines the resources the shader
-	// programs expect.  If we think of the shader programs as a function, and
-	// the input resources as function parameters, then the root signature can be
-	// thought of as defining the function signature.  
-
 	// Root parameter can be a table, root descriptor or root constants.
 	CD3DX12_ROOT_PARAMETER slotRootParameter[1];
 
@@ -363,49 +332,43 @@ void BoxApp::BuildShadersAndInputLayout()
 void BoxApp::BuildBoxGeometry()
 {
   std::array<Vertex, 24> vertices = {
-      // Передняя грань (z = -1)
       Vertex({XMFLOAT3(-1.0f, -1.0f, -1.0f), XMFLOAT3(0.0f, 0.0f, -1.0f)}),
       Vertex({XMFLOAT3(-1.0f, +1.0f, -1.0f), XMFLOAT3(0.0f, 0.0f, -1.0f)}),
       Vertex({XMFLOAT3(+1.0f, +1.0f, -1.0f), XMFLOAT3(0.0f, 0.0f, -1.0f)}),
       Vertex({XMFLOAT3(+1.0f, -1.0f, -1.0f), XMFLOAT3(0.0f, 0.0f, -1.0f)}),
 
-      // Задняя грань (z = +1)
       Vertex({XMFLOAT3(-1.0f, -1.0f, +1.0f), XMFLOAT3(0.0f, 0.0f, 1.0f)}),
       Vertex({XMFLOAT3(+1.0f, -1.0f, +1.0f), XMFLOAT3(0.0f, 0.0f, 1.0f)}),
       Vertex({XMFLOAT3(+1.0f, +1.0f, +1.0f), XMFLOAT3(0.0f, 0.0f, 1.0f)}),
       Vertex({XMFLOAT3(-1.0f, +1.0f, +1.0f), XMFLOAT3(0.0f, 0.0f, 1.0f)}),
 
-      // Верхняя грань (y = +1)
       Vertex({XMFLOAT3(-1.0f, +1.0f, -1.0f), XMFLOAT3(0.0f, 1.0f, 0.0f)}),
       Vertex({XMFLOAT3(-1.0f, +1.0f, +1.0f), XMFLOAT3(0.0f, 1.0f, 0.0f)}),
       Vertex({XMFLOAT3(+1.0f, +1.0f, +1.0f), XMFLOAT3(0.0f, 1.0f, 0.0f)}),
       Vertex({XMFLOAT3(+1.0f, +1.0f, -1.0f), XMFLOAT3(0.0f, 1.0f, 0.0f)}),
 
-      // Нижняя грань (y = -1)
       Vertex({XMFLOAT3(-1.0f, -1.0f, -1.0f), XMFLOAT3(0.0f, -1.0f, 0.0f)}),
       Vertex({XMFLOAT3(+1.0f, -1.0f, -1.0f), XMFLOAT3(0.0f, -1.0f, 0.0f)}),
       Vertex({XMFLOAT3(+1.0f, -1.0f, +1.0f), XMFLOAT3(0.0f, -1.0f, 0.0f)}),
       Vertex({XMFLOAT3(-1.0f, -1.0f, +1.0f), XMFLOAT3(0.0f, -1.0f, 0.0f)}),
 
-      // Левая грань (x = -1)
       Vertex({XMFLOAT3(-1.0f, -1.0f, +1.0f), XMFLOAT3(-1.0f, 0.0f, 0.0f)}),
       Vertex({XMFLOAT3(-1.0f, +1.0f, +1.0f), XMFLOAT3(-1.0f, 0.0f, 0.0f)}),
       Vertex({XMFLOAT3(-1.0f, +1.0f, -1.0f), XMFLOAT3(-1.0f, 0.0f, 0.0f)}),
       Vertex({XMFLOAT3(-1.0f, -1.0f, -1.0f), XMFLOAT3(-1.0f, 0.0f, 0.0f)}),
 
-      // Правая грань (x = +1)
       Vertex({XMFLOAT3(+1.0f, -1.0f, -1.0f), XMFLOAT3(1.0f, 0.0f, 0.0f)}),
       Vertex({XMFLOAT3(+1.0f, +1.0f, -1.0f), XMFLOAT3(1.0f, 0.0f, 0.0f)}),
       Vertex({XMFLOAT3(+1.0f, +1.0f, +1.0f), XMFLOAT3(1.0f, 0.0f, 0.0f)}),
       Vertex({XMFLOAT3(+1.0f, -1.0f, +1.0f), XMFLOAT3(1.0f, 0.0f, 0.0f)})};
 
   std::array<std::uint16_t, 36> indices = {
-      0,  1,  2,  0,  2,  3,   // Передняя
-      4,  5,  6,  4,  6,  7,   // Задняя
-      8,  9,  10, 8,  10, 11,  // Верхняя
-      12, 13, 14, 12, 14, 15,  // Нижняя
-      16, 17, 18, 16, 18, 19,  // Левая
-      20, 21, 22, 20, 22, 23   // Правая
+      0,  1,  2,  0,  2,  3,   
+      4,  5,  6,  4,  6,  7,   
+      8,  9,  10, 8,  10, 11,  
+      12, 13, 14, 12, 14, 15, 
+      16, 17, 18, 16, 18, 19, 
+      20, 21, 22, 20, 22, 23   
   };
 
     const UINT vbByteSize = (UINT)vertices.size() * sizeof(Vertex);

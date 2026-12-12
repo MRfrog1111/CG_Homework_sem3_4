@@ -9,8 +9,7 @@
 #pragma comment(lib, "dxgi.lib")
 
 class D3DApp {
-  friend class Window;  // Разрешаем Window вызывать Update, Draw, OnMouse* и
-                        // OnResize
+  friend class Window;  
 
  public:
   D3DApp();

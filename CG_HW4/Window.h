@@ -42,7 +42,7 @@ class Window {
  protected:
   InputDevice mInput;
   static Window* mWindow;
-  D3DApp* mApp = nullptr;  // —сылка на графическое приложение
+  D3DApp* mApp = nullptr;  
 
   HINSTANCE mhAppInst = nullptr;
   HWND mhMainWnd = nullptr;
